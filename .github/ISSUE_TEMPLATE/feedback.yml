@@ -1,0 +1,48 @@
+name: Field report · 使用反馈
+description: Share a real device check, a problem, or a downstream integration. 欢迎中文反馈。
+body:
+  - type: markdown
+    attributes:
+      value: "This report is public. Remove personal data and keys. For sensitive reports see [SECURITY.md](https://github.com/zakehowell/squeek-pet/blob/main/SECURITY.md)."
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit · 版本号或提交
+      placeholder: "0.1.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did you use it? · 使用场景
+      options:
+        - Desktop
+        - Browser
+        - SDK
+        - MCP
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: OS, browser or runtime · 操作系统、浏览器或运行环境
+  - type: dropdown
+    id: source
+    attributes:
+      label: Data source · 数据来源
+      options:
+        - Live API
+        - Demo
+        - Recorded fixture
+        - Unknown or unrelated
+  - type: textarea
+    id: report
+    attributes:
+      label: What did you try and what happened? · 做了什么，结果如何？
+      description: Include steps, expected and observed behavior, or describe your integration.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Optional public link · 公开项目链接（选填）
