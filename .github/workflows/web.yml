@@ -24,3 +24,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:web
+      - run: npm ci --prefix packages/mcp
+      - run: npm run test:tools
+      - run: node examples/status.mjs --fixture
+      - run: node examples/agent.mjs --fixture
+      - run: npm pack ./packages/sdk --dry-run

@@ -1,4 +1,4 @@
-import type { CoreStatus, Freshness, Measurement, Provenance, Settlement, StatusSnapshot } from "./types";
+import type { CoreStatus, Freshness, Measurement, Provenance, Settlement, StatusSnapshot } from "./types.js";
 
 // Validates the official GET /v1/status response (schemaVersion 1).
 // Anything missing or malformed is rejected rather than guessed: an unknown

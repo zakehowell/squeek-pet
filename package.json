@@ -14,7 +14,9 @@
     "tauri": "tauri",
     "desktop": "tauri dev",
     "desktop:build": "tauri build",
-    "test:web": "node .github/scripts/check-web.mjs"
+    "test:web": "node .github/scripts/check-web.mjs",
+    "build:sdk": "tsc -p packages/sdk && node -e \"require('node:fs').copyFileSync('LICENSE', 'packages/sdk/LICENSE')\"",
+    "test:tools": "npm run build:sdk && npm --prefix packages/mcp test"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",

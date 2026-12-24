@@ -1,5 +1,5 @@
-import { InvalidStatusError, UnsupportedSchemaError, parseStatus } from "./telemetry";
-import type { FetchOutcome, StatusSnapshot } from "./types";
+import { InvalidStatusError, UnsupportedSchemaError, parseStatus } from "./telemetry.js";
+import type { FetchOutcome, StatusSnapshot } from "./types.js";
 
 export const API_BASE = "https://api.squeekchain.com";
 export const STATUS_PATH = "/v1/status";
