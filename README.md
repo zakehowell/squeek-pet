@@ -1,6 +1,6 @@
 # Squeek Pet
 
-[中文说明](README.zh-CN.md)
+[中文说明](README.zh-CN.md) · [Releases](https://github.com/zakehowell/squeek-pet/releases) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Public activity](docs/usage.md)
 
 A desktop hamster that moves with **Squeektoshi's real hamster wheel** on SqueekChain (Sepolia testnet).
 
@@ -12,7 +12,23 @@ Normally there is only a small hamster in the corner of the screen. Hover it for
 
 ![Demo loop: sleeping, waking, running, eating, settled block, offline](docs/screenshots/demo-loop.png)
 
-> Status: **MVP, version 0.1.2.** On Windows, [download the installer](#windows). On macOS and Linux, [build it from source](#install-from-source), which takes a few minutes. Built and launched on Linux, on an Apple Silicon Mac and on a Windows machine at GitHub. How it looks on real desktops is only partly checked — see [What has been verified](#what-has-been-verified).
+> Status: **Source version 0.1.3.** On Windows, [download the installer](#windows). On macOS and Linux, [build it from source](#install-from-source), which takes a few minutes. Built and launched on Linux, on an Apple Silicon Mac and on a Windows machine at GitHub. How it looks on real desktops is only partly checked — see [What has been verified](#what-has-been-verified).
+
+## Try it without a desktop build
+
+With Node 22.12+ installed, clone this repository, run `npm ci` and `npm run dev`, then open [the 60-second demo](http://127.0.0.1:1420/?demo=1&lang=en). Try **Pat** (P), **Feed** (F) or **Wake** (W). These controls affect the animation only. Double-click the wheel to open details and settings. Use `?demo=0` for the public API. When the service is unreachable the pet waits for data. It never silently starts the demo.
+
+Run `npm run build` and serve the entire `dist/` directory over HTTP for a static web preview. Keep the trailing slash on directory URLs. The separately deployed [IMD preview](https://squeek-pet.imd.site/) has its own release history.
+
+## Build with the data
+
+| Entry point | What you can do |
+| --- | --- |
+| [TypeScript SDK](packages/sdk/README.md) | Read wheel measurements and confirmed Sepolia heights without the desktop app. |
+| [Local MCP server](packages/mcp/README.md) | Connect a read-only tool to Codex, Claude Code or Hermes Agent. |
+| [Developer examples](examples/README.md) | Run a recorded sample through both the SDK and a real MCP client before going live. |
+
+Squeek Pet is an independent community project. [Share a device check or integration](https://github.com/zakehowell/squeek-pet/issues/new?template=feedback.yml).
 
 ## How the real wheel drives the pet
 
@@ -31,7 +47,7 @@ The "Live on X" button is the one exception: when it appears it also reads Squee
 | `measurement` = `null` | Offline: "the API has no wheel reading yet". |
 | `measurement.provenance` ≠ `hardware` | The pet always wears a label (SIMULATED, REPLAY, DERIVED). |
 | `builder.anchor.blockHeight` | A rise in the **settled** height plays the gold-block celebration and links the transaction. `builder.projected` is never used. |
-| HTTP 429 / 503 | Waits for `Retry-After`, otherwise backs off exponentially (up to 60 s). |
+| HTTP 429 / 503 | Honors `Retry-After`. Without a header, 429 waits at least 5 s and 503 backs off exponentially up to 60 s. |
 | `schemaVersion` ≠ 1 | Stops and asks for an update instead of guessing. |
 
 Requests are plain GETs, so the browser engine sends no CORS preflight. Conditional requests (`If-None-Match`) are not used, because they would trigger a preflight; the API's 1-second shared cache keeps polling cheap. Because of that, a 304 cannot happen.
@@ -83,13 +99,13 @@ A scripted 60-second loop for trying the animations while the real hamster rests
 
 - Read-only: public endpoints only (the status API, plus the live descriptor while the "Live on X" button shows), no wallet connection, no private keys, no signing, no transactions.
 - No accounts, analytics or personal data. Settings stay in local storage on the device.
-- Links open only Squeek Pulse, the SqueekChain docs, the Sepolia explorer (`eth-sepolia.blockscout.com`) and @squeekchain's live stream on X (`x.com/squeekchain` and `x.com/i/broadcasts/…`), enforced by the app's capability file.
+- Links open only Squeek Pulse, Squeek Pet World, the SqueekChain docs, the Sepolia explorer (`eth-sepolia.blockscout.com`) and @squeekchain's live stream on X (`x.com/squeekchain` and `x.com/i/broadcasts/…`), enforced by the app's capability file.
 - API values reach the screen only as text, never as HTML.
 
 ## Windows
 
 1. Open the [latest release](https://github.com/zakehowell/squeek-pet/releases/latest) and download the file ending in `-setup.exe` (the `.msi` works too). For 64-bit Windows 10 and 11.
-2. Run it. The installers are not code-signed, so the first time Windows SmartScreen says "Windows protected your PC": click **More info**, then **Run anyway**.
+2. The installers are unsigned. [Verify the download](SECURITY.md) before running it. If Windows policy blocks it, try the local browser demo instead.
 3. The hamster appears above the taskbar in the bottom-right corner. Its menu is the Squeek Pet icon in the notification area (click `^` if Windows hides it there). Uninstall it from Settings → Apps.
 
 The installers are built by [GitHub Actions](.github/workflows/release.yml) from the source in this repository, at the commit the release points to; nobody builds them by hand. To check a download, compare it with `SHA256SUMS.txt` in the release, or run `gh attestation verify <file> --repo zakehowell/squeek-pet`.
@@ -148,7 +164,7 @@ Nothing is code-signed. The Windows installers trigger SmartScreen the first tim
 
 | Check | Result |
 | --- | --- |
-| Unit tests (Vitest) | 81 passing: API parsing and validation, Retry-After, backoff, state machine transitions, bean ledger (epochs, resets, caps), offline and clock-skew rules, demo loop, bubble and panel texts in both languages, settings and the pet size layout, the parts of the hamster drawing that the animation needs, the head turning to profile while running, and the Wake and Feed reactions, which leave the data untouched. |
+| Unit tests (Vitest) | Run `npm test` for the current count. Covers API parsing and validation, Retry-After, backoff, state machine transitions, bean ledger (epochs, resets, caps), offline and clock-skew rules, demo loop, bubble and panel texts in both languages, settings and the pet size layout, the parts of the hamster drawing that the animation needs, the head turning to profile while running, and the Wake and Feed reactions, which leave the data untouched. |
 | Type checks | `tsc` strict, app and tests. |
 | Live API | Pet page read the real `/v1/status` on 2026-10-31 (wheel idle, work 62,576, settled block #5,570) and showed it correctly in both languages. |
 | Animations | Every state captured frame by frame through the demo loop. |

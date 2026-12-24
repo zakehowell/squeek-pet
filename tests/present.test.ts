@@ -33,6 +33,18 @@ describe("badges", () => {
     expect(petLabel(demo.state, "en")).toBe("DEMO");
   });
 
+  it("keeps demo provenance visible during the simulated outage and recovery", () => {
+    const machine = new PetMachine(T0);
+    for (const seconds of [45, 46, 52, 53]) {
+      const at = T0 + seconds * 1000;
+      machine.dispatch({ type: "snapshot", snapshot: demoSnapshot(T0, at), at });
+      expect(machine.state.mode === "offline").toBe(seconds === 46 || seconds === 52);
+      expect(petLabel(machine.state, "en")).toBe("DEMO");
+      expect(bubbleContent(machine.state, at, "zh").badge?.text).toBe("演示");
+      expect(panelContent(machine.state, at, "en").badge?.text).toBe("DEMO");
+    }
+  });
+
   it("shows OFFLINE instead of a live badge when data is stale", () => {
     const { machine } = machineWith({ core: "IDLE" }, { core: "IDLE", freshness: "stale" });
     expect(badgeFor(machine.state, "en")).toEqual({ text: "OFFLINE", tone: "offline" });

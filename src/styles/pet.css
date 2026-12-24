@@ -489,6 +489,15 @@ body.web #pet {
   translate: -50% -50%;
 }
 
+/* Both web surfaces have light backgrounds, including under a dark OS theme. */
+.web-head,
+.play-dock-wrap {
+  --ink: #3a2b25;
+  --ink-soft: #635249;
+  --accent-ink: #5b49c4;
+  width: min(94vw, 380px);
+}
+
 .web-head {
   position: fixed;
   top: 24px;

@@ -37,22 +37,39 @@ export function createPoller(options: PollerOptions) {
   let running = false;
   let inFlight = false;
   let failures = 0;
+  let session = 0;
+  let retryAt = 0;
 
   async function poll() {
     if (!running || inFlight) return;
-    inFlight = true;
     timer = null;
+    const wait = retryAt - now();
+    if (wait > 0) {
+      schedule(wait);
+      return;
+    }
+    const startedIn = session;
+    inFlight = true;
     const outcome = await options.client.fetchStatus(now());
     inFlight = false;
+    // The server's cooldown survives Wake, preference changes and demo mode.
+    if (!outcome.ok && (outcome.failure.kind === "http" || outcome.failure.kind === "rate_limited")) {
+      retryAt = now() + (outcome.failure.retryAfterMs ?? 0);
+    }
     if (!running) return;
+    if (startedIn !== session) {
+      // A new live session started while the last request was still pending.
+      void poll();
+      return;
+    }
     failures = outcome.ok ? 0 : failures + 1;
     options.onResult(outcome, now());
-    schedule(nextDelay(outcome, options.intervalMs(), failures - 1));
+    if (running && startedIn === session) schedule(nextDelay(outcome, options.intervalMs(), failures - 1));
   }
 
   function schedule(ms: number) {
     if (timer !== null) clearTimer(timer);
-    timer = setTimer(() => void poll(), ms);
+    timer = setTimer(() => void poll(), Math.min(ms, 2_147_483_647));
   }
 
   return {
@@ -63,12 +80,14 @@ export function createPoller(options: PollerOptions) {
     },
     stop() {
       running = false;
+      session++;
+      failures = 0;
       if (timer !== null) clearTimer(timer);
       timer = null;
     },
     /** Poll as soon as possible, e.g. after the interval setting changed. */
     pollSoon() {
-      if (running && !inFlight) schedule(0);
+      if (running && !inFlight) schedule(Math.max(0, retryAt - now()));
     },
     get running() {
       return running;

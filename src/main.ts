@@ -23,6 +23,7 @@ import { Sounds } from "./sound";
 
 const params = new URLSearchParams(location.search);
 let settings = loadSettings();
+let savedDemo = settings.demo;
 if (params.has("demo")) settings = { ...settings, demo: params.get("demo") !== "0" };
 if (params.get("lang") === "en" || params.get("lang") === "zh") settings = { ...settings, language: params.get("lang") as Settings["language"] };
 
@@ -134,6 +135,7 @@ function applySettings(next: Settings, origin: "here" | "elsewhere") {
   const prev = settings;
   settings = next;
   if (origin === "here") {
+    savedDemo = next.demo;
     saveSettings(next);
     desktop.broadcastSettings(next);
   }
@@ -144,13 +146,19 @@ function applySettings(next: Settings, origin: "here" | "elsewhere") {
   if (prev.performance !== next.performance) poller.pollSoon();
   if (prev.demo !== next.demo) startSource();
   if (prev.language !== next.language || prev.demo !== next.demo) updateTray();
+  if (prev.language !== next.language) translateBrowser?.();
   document.documentElement.lang = next.language === "zh" ? "zh-CN" : "en";
 }
 
 const change = (patch: Partial<Settings>) => applySettings(sanitize({ ...settings, ...patch }), "here");
 
 desktop.onSettings((raw) => {
-  if (raw && typeof raw === "object") applySettings(sanitize(raw), "elsewhere");
+  if (!raw || typeof raw !== "object") return;
+  const next = sanitize(raw);
+  // A language or size change in another tab must not switch a demo URL to live.
+  const demo = !inTauri && next.demo === savedDemo ? settings.demo : next.demo;
+  savedDemo = next.demo;
+  applySettings({ ...next, demo }, "elsewhere");
 });
 desktop.onTrayAction((action) => {
   if (action === "details") setPanel(true);
@@ -341,21 +349,20 @@ function mountBrowserChrome() {
   const title = document.createElement("h1");
   title.textContent = "Squeek Pet";
   const subtitle = document.createElement("p");
-  subtitle.textContent = tr("web.subtitle");
   head.append(title, subtitle);
-
-  const dock = mountPlayDock(
-    {
+  const dock = mountPlayDock({ pat: playPat, feed: playFeed, wake: playWake });
+  document.body.append(backdrop, head, dock.element);
+  function translate() {
+    subtitle.textContent = tr("web.subtitle");
+    dock.translate({
       label: tr("play.label"),
       pat: tr("play.pat"),
       feed: tr("play.feed"),
       wake: tr("play.wake"),
       hint: tr("web.hint"),
-    },
-    { pat: playPat, feed: playFeed, wake: playWake },
-  );
-
-  document.body.append(backdrop, head, dock);
+    });
+  }
+  translate();
 
   window.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -366,6 +373,7 @@ function mountBrowserChrome() {
     else if (key === "f") playFeed();
     else if (key === "w") playWake();
   });
+  return translate;
 }
 
 // ---- Frame loop -------------------------------------------------------------
@@ -379,14 +387,14 @@ function refreshHud(now: number, force = false) {
   const showBubble = !panelOpen && (hovering || leftFor < 400);
   // The pill waits a little longer, so the pointer can travel from the
   // hamster to it across the gap beside the wheel.
-  const showLive = !panelOpen && offersLiveStream(machine.state) && (hovering || leftFor < 900);
+  const showLive = !panelOpen && offersLiveStream(machine.state) && (hovering || (input.hover && liveButton.visible) || leftFor < 900);
   // Text refreshes twice a second; showing or hiding the bubble happens at once.
   if (!force && now - hudAt < 500 && showBubble === bubbleShown && showLive === liveButton.visible) return;
   hudAt = now;
   bubbleShown = showBubble;
   const lang = settings.language;
   const state = machine.state;
-  if (showLive && !liveButton.visible) void liveLink.refresh();
+  if (showLive) void liveLink.refresh(); // Internally throttled to one request per 30 seconds.
   liveButton.setLabels({ text: tr("live.watch"), title: tr("live.title") });
   liveButton.setVisible(showLive);
   hud.setTag(petLabel(state, lang));
@@ -470,7 +478,7 @@ applySize(true);
 desktop.setAlwaysOnTop(settings.alwaysOnTop);
 updateTray();
 startSource();
-if (!inTauri) mountBrowserChrome();
+const translateBrowser = inTauri ? null : mountBrowserChrome();
 requestAnimationFrame(loop);
 
 // Hooks for automated screenshots in a plain browser.

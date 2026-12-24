@@ -1,7 +1,7 @@
 {
   "name": "squeek-pet",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "description": "A desktop hamster that moves with Squeektoshi's real wheel on SqueekChain (Sepolia).",
   "license": "MIT",
@@ -13,7 +13,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "tauri": "tauri",
     "desktop": "tauri dev",
-    "desktop:build": "tauri build"
+    "desktop:build": "tauri build",
+    "test:web": "node .github/scripts/check-web.mjs",
+    "build:sdk": "tsc -p packages/sdk && node -e \"require('node:fs').copyFileSync('LICENSE', 'packages/sdk/LICENSE')\"",
+    "test:tools": "npm run build:sdk && npm --prefix packages/mcp test"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.4",
@@ -23,6 +26,7 @@
   "devDependencies": {
     "@tauri-apps/cli": "^2.12.4",
     "@types/node": "^22.20.5",
+    "playwright-core": "1.62.1",
     "typescript": "~5.9.3",
     "vite": "^8.3.5",
     "vitest": "^5.0.5"

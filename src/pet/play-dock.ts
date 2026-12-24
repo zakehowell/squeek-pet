@@ -21,13 +21,12 @@ export interface PlayDockActions {
 const ICONS: Record<PlayAction, string> = { pat: "♥", feed: "●", wake: "☀" };
 const KEYS: Record<PlayAction, string> = { pat: "P", feed: "F", wake: "W" };
 
-function actionButton(action: PlayAction, text: string, run: () => void): HTMLButtonElement {
+function actionButton(action: PlayAction, run: () => void) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "play-dock__button";
   button.dataset.action = action;
-  button.title = `${text} (${KEYS[action]})`;
-  button.setAttribute("aria-label", `${text} (${KEYS[action]})`);
+  button.setAttribute("aria-keyshortcuts", KEYS[action]);
 
   const icon = document.createElement("span");
   icon.className = "play-dock__icon";
@@ -35,32 +34,38 @@ function actionButton(action: PlayAction, text: string, run: () => void): HTMLBu
   icon.textContent = ICONS[action];
 
   const label = document.createElement("span");
-  label.textContent = text;
+
 
   button.append(icon, label);
   button.addEventListener("click", run);
-  return button;
+  return {
+    button,
+    translate(text: string) {
+      label.textContent = text;
+      button.title = `${text} (${KEYS[action]})`;
+      button.setAttribute("aria-label", button.title);
+    },
+  };
 }
 
 /** Adds the Pat / Feed / Wake controls to a plain browser page. */
-export function mountPlayDock(labels: PlayDockLabels, actions: PlayDockActions): HTMLElement {
+export function mountPlayDock(actions: PlayDockActions) {
   const wrap = document.createElement("div");
   wrap.className = "play-dock-wrap";
-
   const dock = document.createElement("div");
   dock.className = "play-dock";
   dock.setAttribute("role", "group");
-  dock.setAttribute("aria-label", labels.label);
-  dock.append(
-    actionButton("pat", labels.pat, actions.pat),
-    actionButton("feed", labels.feed, actions.feed),
-    actionButton("wake", labels.wake, actions.wake),
-  );
-
+  const buttons = (["pat", "feed", "wake"] as const).map((key) => ({ key, ...actionButton(key, actions[key]) }));
+  dock.append(...buttons.map(({ button }) => button));
   const hint = document.createElement("p");
   hint.className = "play-dock__hint";
-  hint.textContent = labels.hint;
-
   wrap.append(dock, hint);
-  return wrap;
+  return {
+    element: wrap,
+    translate(labels: PlayDockLabels) {
+      dock.setAttribute("aria-label", labels.label);
+      for (const button of buttons) button.translate(labels[button.key]);
+      hint.textContent = labels.hint;
+    },
+  };
 }
