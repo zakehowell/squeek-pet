@@ -116,7 +116,7 @@ const en = {
   "play.busy": "He's on the wheel — try feeding him when he stops.",
   "play.awake": "He's already awake.",
   "web.subtitle": "A little hamster that runs when Squeektoshi runs.",
-  "web.hint": "Pat, feed or wake him. Live wheel data only — no wallet, no transactions.",
+  "web.hint": "Pat, feed or wake him. These controls only change the animation.",
   "live.watch": "Live on X",
   "live.title": "Watch @squeekchain's live stream on X",
 };
@@ -239,7 +239,7 @@ const zh: Record<Key, string> = {
   "play.busy": "他正在跑轮，停下来再喂吧。",
   "play.awake": "他醒着呢。",
   "web.subtitle": "Squeektoshi 跑轮时，他也会一起跑。",
-  "web.hint": "摸摸、喂豆、叫醒他。只读跑轮数据，不连钱包、不发交易。",
+  "web.hint": "摸摸、喂豆、叫醒他。这些操作只影响动画。",
   "live.watch": "在 X 看直播",
   "live.title": "去 X 看 @squeekchain 的直播",
 };

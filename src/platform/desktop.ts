@@ -4,7 +4,7 @@ import { Menu, type MenuOptions } from "@tauri-apps/api/menu";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
 import { openUrl as openExternal } from "@tauri-apps/plugin-opener";
-import type { Settings } from "../core/settings";
+import { STORAGE_KEY, type Settings } from "../core/settings";
 import type { HudAction, HudState } from "../pet/hud-state";
 
 // Everything that needs the desktop shell goes through here. In a plain
@@ -73,7 +73,7 @@ export const desktop = {
   },
   openSettings() {
     if (inTauri) quietly(invoke("open_settings"));
-    else window.open("/settings.html", "squeek-pet-settings", "width=420,height=680");
+    else window.open(new URL("settings.html", window.location.href).href, "squeek-pet-settings", "width=420,height=680");
   },
   openUrl(url: string) {
     if (inTauri) quietly(openExternal(url));
@@ -101,7 +101,7 @@ export const desktop = {
   onSettings(handler: (raw: unknown) => void) {
     if (inTauri) quietly(listen(SETTINGS_EVENT, (e) => handler(e.payload)));
     // Browser fallback: another tab of the same origin saved new settings.
-    else window.addEventListener("storage", (e) => e.key && e.newValue && handler(safeParse(e.newValue)));
+    else window.addEventListener("storage", (e) => e.key === STORAGE_KEY && e.newValue && handler(safeParse(e.newValue)));
   },
   async autostart(): Promise<boolean | null> {
     if (!inTauri) return null;

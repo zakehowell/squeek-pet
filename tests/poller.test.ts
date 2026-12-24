@@ -54,3 +54,65 @@ describe("createPoller", () => {
     expect(results).toHaveLength(2);
   });
 });
+
+describe("polling across source changes", () => {
+  it.each([
+    { kind: "rate_limited", retryAfterMs: 9000 },
+    { kind: "http", status: 503, retryAfterMs: 9000 },
+  ] as const)("respects $kind even after Wake or a demo round trip", async (failure) => {
+    let clock = 0;
+    let requests = 0;
+    let timer = { fn: () => {}, ms: -1 };
+    const client: StatusClient = {
+      last: null,
+      async fetchStatus() {
+        requests++;
+        return requests === 1 ? { ok: false, failure } : ok;
+      },
+    };
+    const poller = createPoller({
+      client,
+      now: () => clock,
+      intervalMs: () => 3000,
+      onResult: () => {},
+      setTimer: (fn, ms) => (timer = { fn, ms }),
+      clearTimer: () => {},
+    });
+    poller.start();
+    await Promise.resolve();
+    clock = 2000;
+    poller.pollSoon();
+    expect(timer.ms).toBe(7000);
+    poller.stop();
+    clock = 4000;
+    poller.start();
+    expect(requests).toBe(1);
+    expect(timer.ms).toBe(5000);
+    clock = 9000;
+    timer.fn();
+    await Promise.resolve();
+    expect(requests).toBe(2);
+    expect(timer.ms).toBe(3000);
+  });
+
+  it("discards a pending reading when the live session changes", async () => {
+    let finish!: (value: FetchOutcome) => void;
+    const pending = new Promise<FetchOutcome>((resolve) => { finish = resolve; });
+    let requests = 0;
+    const results: FetchOutcome[] = [];
+    const poller = createPoller({
+      client: { last: null, fetchStatus: async () => ++requests === 1 ? pending : ok },
+      intervalMs: () => 3000,
+      onResult: (result) => results.push(result),
+      setTimer: () => 0,
+    });
+    poller.start();
+    poller.stop();
+    poller.start();
+    expect(requests).toBe(1);
+    finish(network);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(requests).toBe(2);
+    expect(results).toEqual([ok]);
+  });
+});

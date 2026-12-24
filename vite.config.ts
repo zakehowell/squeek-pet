@@ -7,6 +7,8 @@ const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 // served by the dev server only and is not part of the app. The dev server port is fixed because
 // src-tauri/tauri.conf.json points devUrl at it.
 export default defineConfig({
+  // Relative assets also work on IPFS gateways and other nested paths.
+  base: "./",
   clearScreen: false,
   server: { host: "127.0.0.1", port: 1420, strictPort: true },
   envPrefix: ["VITE_", "TAURI_ENV_"],
